@@ -460,6 +460,9 @@ async function generatePageCanvases(
       // WASM path: SDF (with font file) / PSDF / MSDF / MTSDF
       // processAtlasForMsdf internally falls back to EDT for glyphs without fontBuffer
       // (e.g., image glyphs, CSS-only fonts)
+      // Pick the first font that contains the glyph — same fallback order as
+      // renderSingleGlyph, so the outline matches the rasterized glyph.
+      const fonts = style.font.fonts
       const msdfGlyphs: MsdfGlyphData[] = glyphList.map((g) => ({
         x: g.x,
         y: g.y,
@@ -468,7 +471,13 @@ async function generatePageCanvases(
         height: g.height,
         letter: g.letter,
         type: g.type as 'text' | 'image' | undefined,
-        fontBuffer: mainFont?.font ?? undefined,
+        fontBuffer:
+          g.type !== 'image' && g.letter
+            ? (fonts.find(
+                (f: FontResource) =>
+                  f.opentype?.charToGlyphIndex(g.letter) !== 0,
+              )?.font ?? undefined)
+            : undefined,
         fontSize: style.font.size,
       }))
       const msdfCanvases = await processAtlasForMsdf(

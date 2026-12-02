@@ -9,7 +9,6 @@
  * Expects pack canvases to contain clean white-on-transparent glyphs
  * (distance field modes render with solid white fill, no stroke/shadow).
  */
-
 import type {
   ColoringStrategy,
   ErrorCorrectionMode,
@@ -45,9 +44,9 @@ export interface SdfGlyphRect {
 }
 
 export interface SdfProcessConfig {
-  radius: number  // distanceRange (spread in pixels)
-  cutoff: number  // inside/outside balance (typically 0.25)
-  channel?: 'rgb' | 'rgb-inv' | 'alpha' | 'alpha-inv'  // output pixel format (default: 'rgb')
+  radius: number // distanceRange (spread in pixels)
+  cutoff: number // inside/outside balance (typically 0.25)
+  channel?: 'rgb' | 'rgb-inv' | 'alpha' | 'alpha-inv' // output pixel format (default: 'rgb')
 }
 
 /**
@@ -66,7 +65,9 @@ export interface SdfProcessConfig {
 /**
  * Pre-group glyphs by page index to avoid O(N×M) per-page filtering.
  */
-function groupByPage<T extends { page?: number }>(glyphs: T[]): Map<number, T[]> {
+function groupByPage<T extends { page?: number }>(
+  glyphs: T[],
+): Map<number, T[]> {
   const map = new Map<number, T[]>()
   for (const g of glyphs) {
     const page = g.page ?? 0
@@ -128,7 +129,12 @@ export function processAtlasForSdf(
       if (regionX + regionW > width || regionY + regionH > height) continue
 
       // Extract alpha from pack canvas (clean white-on-transparent glyphs)
-      const regionData = sourceCtx.getImageData(regionX, regionY, regionW, regionH)
+      const regionData = sourceCtx.getImageData(
+        regionX,
+        regionY,
+        regionW,
+        regionH,
+      )
       const alpha = extractAlphaChannel(regionData)
 
       // Generate SDF from alpha channel
@@ -189,24 +195,14 @@ export async function processAtlasForMsdf(
   padding: number,
   config: MsdfProcessConfig,
 ): Promise<HTMLCanvasElement[]> {
-  const {
-    type,
-    radius,
-    sdfChannel = 'rgb',
-  } = config
+  const { type, radius, sdfChannel = 'rgb' } = config
 
-  // Load WASM module and font once for all glyphs
+  // Load WASM module once, then load each distinct font buffer once
   await ensureMsdfgenLoaded()
 
-  // NOTE: Currently assumes all text glyphs use the same font.
-  // If multi-font support is added, this should use a Map<ArrayBuffer, FontHandle>.
-  const firstTextGlyph = glyphList.find(
-    (g) => g.fontBuffer && g.type !== 'image' && g.letter,
-  )
-  let fontHandle: FontHandle | null = null
-  if (firstTextGlyph?.fontBuffer) {
-    fontHandle = loadFont(firstTextGlyph.fontBuffer)
-  }
+  // Glyphs may come from different fonts (fallback fonts), so keep one
+  // handle per font buffer.
+  const fontHandles = new Map<ArrayBuffer, FontHandle>()
 
   const glyphsByPage = groupByPage(glyphList)
 
@@ -260,7 +256,12 @@ export async function processAtlasForMsdf(
         // Bounds check
         if (regionX + regionW > width || regionY + regionH > height) continue
 
-        if (fontHandle && glyph.type !== 'image' && glyph.letter) {
+        if (glyph.fontBuffer && glyph.type !== 'image' && glyph.letter) {
+          let fontHandle = fontHandles.get(glyph.fontBuffer)
+          if (!fontHandle) {
+            fontHandle = loadFont(glyph.fontBuffer)
+            fontHandles.set(glyph.fontBuffer, fontHandle)
+          }
           // Vector outline via WASM: generate true MSDF/MTSDF
           const msdfData = generateMsdfForGlyph(
             fontHandle,
@@ -324,7 +325,7 @@ export async function processAtlasForMsdf(
 
     return results
   } finally {
-    if (fontHandle) freeFont(fontHandle)
+    for (const handle of fontHandles.values()) freeFont(handle)
   }
 }
 
