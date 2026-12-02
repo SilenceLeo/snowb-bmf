@@ -1,13 +1,16 @@
 /**
  * Atlas post-processor for SDF/MSDF generation.
- * Converts packed texture atlas canvases into distance field textures
+ * Converts packed texture atlas pages into distance field textures
  * by processing each glyph region independently.
  *
  * SDF mode: uses EDT on rasterized alpha channel.
  * MSDF/MTSDF mode: uses official msdfgen WASM for multi-channel output.
  *
- * Expects pack canvases to contain clean white-on-transparent glyphs
+ * Expects pack pages to contain clean white-on-transparent glyphs
  * (distance field modes render with solid white fill, no stroke/shadow).
+ *
+ * Operates on ImageData only (no DOM canvas) so it can run inside
+ * the distance field Web Worker.
  */
 import type {
   ColoringStrategy,
@@ -50,19 +53,6 @@ export interface SdfProcessConfig {
 }
 
 /**
- * Convert packed texture atlas canvases to SDF textures.
- *
- * For each page canvas, iterates over all glyphs on that page,
- * extracts each glyph region's alpha channel, generates SDF,
- * and writes it back to a new canvas. Empty glyphs are skipped.
- *
- * @param packCanvases - Original packed atlas canvases
- * @param glyphList - Glyph position/size data (any object with x/y/page/width/height)
- * @param padding - Layout padding (pixels around each glyph)
- * @param config - SDF generation parameters
- * @returns New canvas array with SDF textures
- */
-/**
  * Pre-group glyphs by page index to avoid O(N×M) per-page filtering.
  */
 function groupByPage<T extends { page?: number }>(
@@ -81,36 +71,100 @@ function groupByPage<T extends { page?: number }>(
   return map
 }
 
+/**
+ * Fill every pixel with one RGBA color (ImageData equivalent of fillRect).
+ */
+function fillImageData(
+  imageData: ImageData,
+  r: number,
+  g: number,
+  b: number,
+  a: number,
+): void {
+  const { data } = imageData
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = r
+    data[i + 1] = g
+    data[i + 2] = b
+    data[i + 3] = a
+  }
+}
+
+/**
+ * Copy a rectangular region out of a page (ImageData equivalent of getImageData).
+ * Caller guarantees the region lies within the page.
+ */
+function getRegion(
+  page: ImageData,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): ImageData {
+  const region = new ImageData(w, h)
+  const rowBytes = w * 4
+  for (let row = 0; row < h; row++) {
+    const start = ((y + row) * page.width + x) * 4
+    region.data.set(page.data.subarray(start, start + rowBytes), row * rowBytes)
+  }
+  return region
+}
+
+/**
+ * Write a region into a page (ImageData equivalent of putImageData).
+ * Caller guarantees the region lies within the page.
+ */
+function putRegion(
+  page: ImageData,
+  region: ImageData,
+  x: number,
+  y: number,
+): void {
+  const rowBytes = region.width * 4
+  for (let row = 0; row < region.height; row++) {
+    const start = row * rowBytes
+    page.data.set(
+      region.data.subarray(start, start + rowBytes),
+      ((y + row) * page.width + x) * 4,
+    )
+  }
+}
+
+/**
+ * Convert packed texture atlas pages to SDF textures.
+ *
+ * For each page, iterates over all glyphs on that page,
+ * extracts each glyph region's alpha channel, generates SDF,
+ * and writes it into a new page. Empty glyphs are skipped.
+ *
+ * @param packPages - Original packed atlas page pixels
+ * @param glyphList - Glyph position/size data (any object with x/y/page/width/height)
+ * @param padding - Layout padding (pixels around each glyph)
+ * @param config - SDF generation parameters
+ * @returns New page pixels with SDF textures
+ */
 export function processAtlasForSdf(
-  packCanvases: HTMLCanvasElement[],
+  packPages: ImageData[],
   glyphList: SdfGlyphRect[],
   padding: number,
   config: SdfProcessConfig,
-): HTMLCanvasElement[] {
+): ImageData[] {
   const { radius, cutoff, channel = 'rgb' } = config
   const glyphsByPage = groupByPage(glyphList)
 
-  return packCanvases.map((sourceCanvas, pageIndex) => {
-    const { width, height } = sourceCanvas
-    const resultCanvas = document.createElement('canvas')
-    resultCanvas.width = width
-    resultCanvas.height = height
+  return packPages.map((sourcePage, pageIndex) => {
+    const { width, height } = sourcePage
+    const resultPage = new ImageData(width, height)
 
-    const sourceCtx = sourceCanvas.getContext('2d')
-    const resultCtx = resultCanvas.getContext('2d')
-    if (!sourceCtx || !resultCtx) return resultCanvas
-
-    // Pre-fill canvas background based on channel mode
+    // Pre-fill page background based on channel mode
     if (channel === 'rgb') {
       // Opaque black background — non-glyph areas = SDF outer value (0)
-      resultCtx.fillStyle = '#000000'
-      resultCtx.fillRect(0, 0, width, height)
+      fillImageData(resultPage, 0, 0, 0, 255)
     } else if (channel === 'rgb-inv') {
       // Opaque white background — non-glyph areas = inverted outer value (255)
-      resultCtx.fillStyle = '#ffffff'
-      resultCtx.fillRect(0, 0, width, height)
+      fillImageData(resultPage, 255, 255, 255, 255)
     }
-    // 'alpha' / 'alpha-inv' mode: canvas default (0,0,0,0) is correct — transparent
+    // 'alpha' / 'alpha-inv' mode: ImageData default (0,0,0,0) is correct — transparent
 
     // Process each glyph on this page
     const pageGlyphs = glyphsByPage.get(pageIndex) ?? []
@@ -128,8 +182,9 @@ export function processAtlasForSdf(
       // Bounds check
       if (regionX + regionW > width || regionY + regionH > height) continue
 
-      // Extract alpha from pack canvas (clean white-on-transparent glyphs)
-      const regionData = sourceCtx.getImageData(
+      // Extract alpha from pack page (clean white-on-transparent glyphs)
+      const regionData = getRegion(
+        sourcePage,
         regionX,
         regionY,
         regionW,
@@ -141,11 +196,11 @@ export function processAtlasForSdf(
       const sdf = generateSdfFromAlpha(alpha, regionW, regionH, radius, cutoff)
       const sdfImageData = sdfToImageData(sdf, regionW, regionH, channel)
 
-      // Write SDF data back to result canvas
-      resultCtx.putImageData(sdfImageData, regionX, regionY)
+      // Write SDF data into result page
+      putRegion(resultPage, sdfImageData, regionX, regionY)
     }
 
-    return resultCanvas
+    return resultPage
   })
 }
 
@@ -176,25 +231,25 @@ export interface MsdfProcessConfig {
 }
 
 /**
- * Convert packed texture atlas canvases to MSDF/MTSDF textures.
+ * Convert packed texture atlas pages to MSDF/MTSDF textures.
  *
  * For text glyphs with font buffer: generates true multi-channel
  * distance field from vector outlines via msdfgen WASM.
  * For image glyphs or glyphs without font data: falls back to
  * single-channel SDF duplicated across RGB for format compatibility.
  *
- * @param packCanvases - Original packed atlas canvases
+ * @param packPages - Original packed atlas page pixels
  * @param glyphList - Glyph data with optional font buffer
  * @param padding - Layout padding (pixels around each glyph)
  * @param config - MSDF generation parameters
- * @returns Promise resolving to new canvas array with MSDF/MTSDF textures
+ * @returns Promise resolving to new page pixels with MSDF/MTSDF textures
  */
 export async function processAtlasForMsdf(
-  packCanvases: HTMLCanvasElement[],
+  packPages: ImageData[],
   glyphList: MsdfGlyphData[],
   padding: number,
   config: MsdfProcessConfig,
-): Promise<HTMLCanvasElement[]> {
+): Promise<ImageData[]> {
   const { type, radius, sdfChannel = 'rgb' } = config
 
   // Load WASM module once, then load each distinct font buffer once
@@ -207,37 +262,25 @@ export async function processAtlasForMsdf(
   const glyphsByPage = groupByPage(glyphList)
 
   try {
-    const results: HTMLCanvasElement[] = []
+    const results: ImageData[] = []
 
-    for (let pageIndex = 0; pageIndex < packCanvases.length; pageIndex++) {
-      const sourceCanvas = packCanvases[pageIndex]
-      const { width, height } = sourceCanvas
-      const resultCanvas = document.createElement('canvas')
-      resultCanvas.width = width
-      resultCanvas.height = height
-
-      const sourceCtx = sourceCanvas.getContext('2d')
-      const resultCtx = resultCanvas.getContext('2d')
-      if (!sourceCtx || !resultCtx) {
-        results.push(resultCanvas)
-        continue
-      }
+    for (let pageIndex = 0; pageIndex < packPages.length; pageIndex++) {
+      const sourcePage = packPages[pageIndex]
+      const { width, height } = sourcePage
+      const resultPage = new ImageData(width, height)
 
       // Choose background based on type and SDF channel mode
       if (type === 'sdf') {
         // SDF: background depends on channel mode (same logic as processAtlasForSdf)
         if (sdfChannel === 'rgb') {
-          resultCtx.fillStyle = '#000000'
-          resultCtx.fillRect(0, 0, width, height)
+          fillImageData(resultPage, 0, 0, 0, 255)
         } else if (sdfChannel === 'rgb-inv') {
-          resultCtx.fillStyle = '#ffffff'
-          resultCtx.fillRect(0, 0, width, height)
+          fillImageData(resultPage, 255, 255, 255, 255)
         }
-        // 'alpha' / 'alpha-inv': canvas default (0,0,0,0) is correct
+        // 'alpha' / 'alpha-inv': ImageData default (0,0,0,0) is correct
       } else if (type !== 'mtsdf') {
         // MSDF/PSDF: opaque black background — alpha=255 is correct (not a distance channel)
-        resultCtx.fillStyle = '#000000'
-        resultCtx.fillRect(0, 0, width, height)
+        fillImageData(resultPage, 0, 0, 0, 255)
       }
       // MTSDF: transparent background (0,0,0,0) — alpha=0 means "far outside" in true SDF
 
@@ -277,13 +320,14 @@ export async function processAtlasForMsdf(
             if (type === 'sdf' && sdfChannel !== 'rgb') {
               remapSdfChannels(msdfData, sdfChannel)
             }
-            resultCtx.putImageData(msdfData, regionX, regionY)
+            putRegion(resultPage, msdfData, regionX, regionY)
             continue
           }
         }
 
         // Fallback: SDF from rasterized alpha, duplicated to RGB
-        const regionData = sourceCtx.getImageData(
+        const regionData = getRegion(
+          sourcePage,
           regionX,
           regionY,
           regionW,
@@ -295,7 +339,7 @@ export async function processAtlasForMsdf(
         if (type === 'sdf') {
           // SDF fallback: use requested sdfChannel mode
           const sdfImageData = sdfToImageData(sdf, regionW, regionH, sdfChannel)
-          resultCtx.putImageData(sdfImageData, regionX, regionY)
+          putRegion(resultPage, sdfImageData, regionX, regionY)
         } else if (type === 'mtsdf') {
           // MTSDF fallback: R=G=B=A=sdf (alpha carries true SDF value)
           const imageData = new ImageData(regionW, regionH)
@@ -307,20 +351,15 @@ export async function processAtlasForMsdf(
             imageData.data[off + 2] = v
             imageData.data[off + 3] = v
           }
-          resultCtx.putImageData(imageData, regionX, regionY)
+          putRegion(resultPage, imageData, regionX, regionY)
         } else {
           // PSDF/MSDF fallback: RGB distance, opaque alpha
           const sdfImageData = sdfToImageData(sdf, regionW, regionH, 'rgb')
-          resultCtx.putImageData(sdfImageData, regionX, regionY)
+          putRegion(resultPage, sdfImageData, regionX, regionY)
         }
       }
 
-      // Yield to main thread periodically for large glyph sets (batch C: H2)
-      if (pageGlyphs.length > 50) {
-        await new Promise<void>((resolve) => setTimeout(resolve, 0))
-      }
-
-      results.push(resultCanvas)
+      results.push(resultPage)
     }
 
     return results

@@ -1,8 +1,8 @@
+import type { MsdfGlyphData } from 'src/file/export/sdf/atlasProcessor'
 import {
-  type MsdfGlyphData,
-  processAtlasForMsdf,
-  processAtlasForSdf,
-} from 'src/file/export/sdf/atlasProcessor'
+  type DistanceFieldJob,
+  runDistanceFieldJob,
+} from 'src/file/export/sdf/distanceFieldWorker'
 import type { GlyphRenderConfig } from 'src/types/style'
 import { PackingEngine } from 'src/utils/PackingEngine'
 import { isCancelError } from 'src/utils/concurrency'
@@ -244,6 +244,7 @@ async function executePacking(
   },
 ): Promise<void> {
   const engine = getPackingEngine()
+  const signal = packingAbortController?.signal
 
   try {
     if (packingAbortController?.signal.aborted) {
@@ -277,7 +278,7 @@ async function executePacking(
       maxHeight: result.height,
     }))
 
-    await processPackingResults(pageResults, options)
+    await processPackingResults(pageResults, options, signal)
 
     setPackingState(false)
   } catch (error) {
@@ -296,10 +297,11 @@ async function processPackingResults(
     maxHeight: number
   }[],
   options: { auto: boolean; fixedSize: boolean; page: number },
+  signal?: AbortSignal,
 ): Promise<void> {
   assignGlyphPositions(pageResults)
   calculateAndSetDimensions(pageResults, options)
-  await generatePageCanvases(pageResults, options.page)
+  await generatePageCanvases(pageResults, options.page, signal)
   handleFailedGlyphs(pageResults)
   updateUIState(pageResults, options.page)
 }
@@ -380,6 +382,7 @@ async function generatePageCanvases(
     maxHeight: number
   }[],
   pageCount: number,
+  signal?: AbortSignal,
 ): Promise<void> {
   const layout = layoutStore$.layout.get()
   const style = styleStore$.style.get()
@@ -449,13 +452,14 @@ async function generatePageCanvases(
     canvases[pageIndex] = canvas
   }
 
-  // Distance field post-processing
+  // Distance field post-processing (runs in a Web Worker to keep the UI responsive)
   if (isSdfMode) {
     const renderMode = style.render.mode
 
     const mainFont = getMainFont()
     const hasFontFile = !!mainFont?.font
 
+    let job: DistanceFieldJob
     if (renderMode !== 'default' && (renderMode !== 'sdf' || hasFontFile)) {
       // WASM path: SDF (with font file) / PSDF / MSDF / MTSDF
       // processAtlasForMsdf internally falls back to EDT for glyphs without fontBuffer
@@ -480,11 +484,11 @@ async function generatePageCanvases(
             : undefined,
         fontSize: style.font.size,
       }))
-      const msdfCanvases = await processAtlasForMsdf(
-        canvases,
-        msdfGlyphs,
+      job = {
+        kind: 'wasm',
+        glyphs: msdfGlyphs,
         padding,
-        {
+        config: {
           type: renderMode,
           radius: style.render.distanceRange,
           angleThreshold: style.render.angleThreshold,
@@ -496,8 +500,7 @@ async function generatePageCanvases(
           errorCorrection: style.render.errorCorrection,
           sdfChannel: style.render.sdfChannel,
         },
-      )
-      setPackCanvases(msdfCanvases)
+      }
     } else {
       // SDF without font file: EDT on rasterized alpha channel
       const sdfGlyphs = glyphList.map((g) => ({
@@ -509,15 +512,33 @@ async function generatePageCanvases(
         letter: g.letter,
         type: g.type as 'text' | 'image' | undefined,
       }))
-      const sdfCanvases = processAtlasForSdf(canvases, sdfGlyphs, padding, {
-        radius: style.render.distanceRange,
-        // 0.25 = asymmetric mapping: 75% range for outside, 25% for inside
-        // This produces thinner edges, standard for game font SDF rendering
-        cutoff: 0.25,
-        channel: style.render.sdfChannel,
-      })
-      setPackCanvases(sdfCanvases)
+      job = {
+        kind: 'edt',
+        glyphs: sdfGlyphs,
+        padding,
+        config: {
+          radius: style.render.distanceRange,
+          // 0.25 = asymmetric mapping: 75% range for outside, 25% for inside
+          // This produces thinner edges, standard for game font SDF rendering
+          cutoff: 0.25,
+          channel: style.render.sdfChannel,
+        },
+      }
     }
+
+    // ImageBitmap snapshots avoid synchronously reading GPU pixels on the main
+    // thread; the worker reads the pixels instead.
+    const pages = await Promise.all(
+      canvases.map((canvas) => createImageBitmap(canvas)),
+    )
+    const sdfPages = await runDistanceFieldJob(pages, job, signal)
+    sdfPages.forEach((page, pageIndex) => {
+      const ctx = canvases[pageIndex].getContext('2d')!
+      ctx.clearRect(0, 0, page.width, page.height)
+      ctx.drawImage(page, 0, 0)
+      page.close()
+    })
+    setPackCanvases(canvases)
   } else {
     setPackCanvases(canvases)
   }

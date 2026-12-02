@@ -97,11 +97,10 @@ export async function ensureMsdfgenLoaded(): Promise<void> {
     try {
       // Load Emscripten ES6 module from public/wasm/ via dynamic import.
       // Use import.meta.env.BASE_URL to support deployments with base path.
+      // `self` (not `window`) so this also works inside the distance field worker.
       const base = import.meta.env.BASE_URL || '/'
-      const moduleUrl = new URL(
-        `${base}wasm/msdfgen.js`,
-        window.location.origin,
-      ).href
+      const moduleUrl = new URL(`${base}wasm/msdfgen.js`, self.location.origin)
+        .href
       const mod = await import(/* @vite-ignore */ moduleUrl)
       const factory = mod.default as (
         arg?: Record<string, unknown>,
