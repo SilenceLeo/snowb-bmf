@@ -285,7 +285,10 @@ async function executePacking(
     if (!isCancelError(error)) {
       console.error('[Packing] Failed:', error)
     }
-    setPackingState(false)
+    // A newer pack() that replaced our controller now owns the packing state
+    if (!packingAbortController || packingAbortController.signal === signal) {
+      setPackingState(false)
+    }
   }
 }
 
@@ -479,7 +482,7 @@ async function generatePageCanvases(
           g.type !== 'image' && g.letter
             ? (fonts.find(
                 (f: FontResource) =>
-                  f.opentype?.charToGlyphIndex(g.letter) !== 0,
+                  !!f.opentype && f.opentype.charToGlyphIndex(g.letter) !== 0,
               )?.font ?? undefined)
             : undefined,
         fontSize: style.font.size,
