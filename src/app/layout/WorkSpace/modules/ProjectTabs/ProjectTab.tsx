@@ -170,7 +170,7 @@ const ProjectTab: FunctionComponent<ProjectTabProps> = (props) => {
               display: 'block',
             },
           }}
-          ref={editorRef}
+          inputRef={editorRef}
           value={editor ? sName : name}
           type='text'
           onKeyDown={handleKeyDown}
