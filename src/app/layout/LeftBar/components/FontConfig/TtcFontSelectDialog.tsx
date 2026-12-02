@@ -9,7 +9,6 @@ import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 import { FunctionComponent, useState } from 'react'
-
 import type { TtcFontEntry } from 'src/utils/ttcParser'
 
 interface TtcFontSelectDialogProps {

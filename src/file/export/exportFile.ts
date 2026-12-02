@@ -3,7 +3,12 @@ import JSZip from 'jszip'
 
 import getPageFileName from './getPageFileName'
 import toBmfInfo from './toBmfInfo'
-import { BMFontDistanceField, ConfigItem, ExportOptions, ExportProjectData } from './type'
+import {
+  BMFontDistanceField,
+  ConfigItem,
+  ExportOptions,
+  ExportProjectData,
+} from './type'
 
 export default async function exportFile(
   projectData: ExportProjectData,
@@ -83,9 +88,7 @@ function addPngPages(
           resolve()
         } else {
           reject(
-            new Error(
-              `[Export] Failed to create blob for page ${pageIndex}`,
-            ),
+            new Error(`[Export] Failed to create blob for page ${pageIndex}`),
           )
         }
       })

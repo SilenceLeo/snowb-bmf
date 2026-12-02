@@ -83,6 +83,11 @@ const getContent: FontToContent = (bmfont) => {
   return str
 }
 
-const outputConfig: Output = { type, exts, getContent, supportsDistanceField: true }
+const outputConfig: Output = {
+  type,
+  exts,
+  getContent,
+  supportsDistanceField: true,
+}
 
 export default outputConfig

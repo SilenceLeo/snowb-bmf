@@ -20,7 +20,10 @@ import type {
 // The observable's patternTexture.src field provides reactivity triggers.
 // ============================================================================
 
-const _patternImages: { fill: HTMLImageElement | null; stroke: HTMLImageElement | null } = {
+const _patternImages: {
+  fill: HTMLImageElement | null
+  stroke: HTMLImageElement | null
+} = {
   fill: null,
   stroke: null,
 }
@@ -30,7 +33,9 @@ const _patternImages: { fill: HTMLImageElement | null; stroke: HTMLImageElement 
  * The image is stored outside Legend State observables to avoid
  * "[legend-state] Set an HTMLElement into state" warnings.
  */
-export function getPatternImage(type: 'fill' | 'stroke'): HTMLImageElement | null {
+export function getPatternImage(
+  type: 'fill' | 'stroke',
+): HTMLImageElement | null {
   return _patternImages[type]
 }
 

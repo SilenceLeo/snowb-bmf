@@ -188,7 +188,13 @@ const LayerBox: FunctionComponent = () => {
             overflowY: 'auto',
           }}
         >
-          <Box sx={{ minHeight: GLYPH_LIST_MIN_HEIGHT, height: '100%', width: '100%' }}>
+          <Box
+            sx={{
+              minHeight: GLYPH_LIST_MIN_HEIGHT,
+              height: '100%',
+              width: '100%',
+            }}
+          >
             <ImageGlyphList />
           </Box>
         </AccordionDetails>

@@ -75,20 +75,17 @@ const PackCanvas: FunctionComponent = () => {
     })
   })
 
-  useWheel(
-    domRef,
-    (info) => {
-      const { scale: cs, offsetX: cox, offsetY: coy } = transformRef.current
-      const s = Math.max(0.1, Math.min(10, cs + info.deltaScale))
-      const x = cox + info.deltaX / s
-      const y = coy + info.deltaY / s
-      setTransform({
-        offsetX: x,
-        offsetY: y,
-        scale: s,
-      })
-    },
-  )
+  useWheel(domRef, (info) => {
+    const { scale: cs, offsetX: cox, offsetY: coy } = transformRef.current
+    const s = Math.max(0.1, Math.min(10, cs + info.deltaScale))
+    const x = cox + info.deltaX / s
+    const y = coy + info.deltaY / s
+    setTransform({
+      offsetX: x,
+      offsetY: y,
+      scale: s,
+    })
+  })
 
   // SDF canvases are fully opaque grayscale — skip bgColor overlay
   const isSdfMode = renderMode !== 'default'
@@ -157,7 +154,7 @@ const PackCanvas: FunctionComponent = () => {
       onMouseDown={handleMouseDown}
     >
       <Box
-        title="Toggle background"
+        title='Toggle background'
         sx={{
           position: 'absolute',
           top: 8,

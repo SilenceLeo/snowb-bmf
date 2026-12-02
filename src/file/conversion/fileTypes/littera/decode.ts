@@ -8,8 +8,8 @@ import type {
 import type { FontGlyphData as GlyphFont } from 'src/store/legend/types'
 import type { Project } from 'src/types/project'
 import {
-  type FillData as FontStyleConfig,
   FillType,
+  type FillData as FontStyleConfig,
   type GradientData as Gradient,
   GradientType,
   type PatternTextureData as PatternTexture,

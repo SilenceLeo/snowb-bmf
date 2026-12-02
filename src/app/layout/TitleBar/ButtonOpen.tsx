@@ -5,9 +5,8 @@ import { useSnackbar } from 'notistack'
 import React, { FunctionComponent, useState } from 'react'
 import conversion from 'src/file/conversion'
 import type { DecodedProject } from 'src/store/legend/persistence'
-import readFile from 'src/utils/readFile'
-
 import { openLegendProject } from 'src/utils/persistence'
+import readFile from 'src/utils/readFile'
 
 interface ButtonOpenProps {
   sx?: SxProps<Theme>
@@ -56,11 +55,7 @@ const ButtonOpen: FunctionComponent<ButtonOpenProps> = (
   }
 
   return (
-    <Button
-      sx={sx}
-      title='Open Project (⌘ + O)'
-      component='label'
-    >
+    <Button sx={sx} title='Open Project (⌘ + O)' component='label'>
       Open
       <input
         type='file'

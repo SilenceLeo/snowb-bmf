@@ -12,10 +12,10 @@ import React, { FunctionComponent, useState } from 'react'
 import { addFont, removeFont, useFontResources } from 'src/store/legend'
 import readFile from 'src/utils/readFile'
 import {
+  TtcFontEntry,
   extractTtfFromTtc,
   isTtcFile,
   parseTtcHeader,
-  TtcFontEntry,
 } from 'src/utils/ttcParser'
 
 import TtcFontSelectDialog from './TtcFontSelectDialog'

@@ -1,7 +1,6 @@
-import React, { FunctionComponent } from 'react'
 import Box from '@mui/material/Box'
 import { useTheme } from '@mui/material/styles'
-
+import React, { FunctionComponent } from 'react'
 import readFile from 'src/utils/readFile'
 
 interface FileSelectorProps {
@@ -43,12 +42,7 @@ const FileSelector: FunctionComponent<FileSelectorProps> = (
         ...theme.bgPixel,
       }}
     >
-      <input
-        hidden
-        type='file'
-        accept='image/*'
-        onChange={handleChange}
-      />
+      <input hidden type='file' accept='image/*' onChange={handleChange} />
       <img
         style={{
           maxWidth: '100%',

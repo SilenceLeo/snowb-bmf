@@ -1,5 +1,4 @@
 import { observable } from '@legendapp/state'
-
 import type { GradientPreset } from 'src/types/gradientPreset'
 import type { GradientColor } from 'src/types/style'
 import builtinGradientPresets from 'src/utils/builtinGradientPresets'
@@ -76,9 +75,7 @@ export async function saveGradientPreset(
  * Delete a user-defined gradient preset. Built-in presets cannot be deleted.
  */
 export async function deleteGradientPreset(id: string): Promise<boolean> {
-  const preset = gradientPresetStore$.presets
-    .get()
-    .find((p) => p.id === id)
+  const preset = gradientPresetStore$.presets.get().find((p) => p.id === id)
 
   if (!preset || preset.isBuiltin) return false
 

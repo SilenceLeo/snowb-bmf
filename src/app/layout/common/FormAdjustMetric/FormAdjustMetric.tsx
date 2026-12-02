@@ -1,6 +1,6 @@
-import { ChangeEvent, FunctionComponent } from 'react'
 import Box from '@mui/material/Box'
 import Input from '@mui/material/Input'
+import { ChangeEvent, FunctionComponent } from 'react'
 import GridInput from 'src/app/components/GridInput'
 
 interface SetHandle {

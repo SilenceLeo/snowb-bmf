@@ -219,10 +219,14 @@ function registerValidSW(swUrl: string, config?: Config) {
       // explicitly triggered a skipWaiting update to avoid unexpected reloads.
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (userInitiatedUpdate) {
-          console.log('Service Worker: Controller changed after user-initiated update, reloading page')
+          console.log(
+            'Service Worker: Controller changed after user-initiated update, reloading page',
+          )
           window.location.reload()
         } else {
-          console.log('Service Worker: Controller changed (not user-initiated, skipping reload)')
+          console.log(
+            'Service Worker: Controller changed (not user-initiated, skipping reload)',
+          )
         }
       })
     })

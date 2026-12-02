@@ -97,8 +97,10 @@ export function generateSdfFromAlpha(
     const a = alphaData[i] / 255 // Normalize to [0, 1]
     // Outside: 0 at opaque pixels, INF at transparent
     // Inside: 0 at transparent pixels, INF at opaque
-    outerDist[i] = a === 1.0 ? 0 : a === 0.0 ? INF : Math.pow(Math.max(0, 0.5 - a), 2)
-    innerDist[i] = a === 1.0 ? INF : a === 0.0 ? 0 : Math.pow(Math.max(0, a - 0.5), 2)
+    outerDist[i] =
+      a === 1.0 ? 0 : a === 0.0 ? INF : Math.pow(Math.max(0, 0.5 - a), 2)
+    innerDist[i] =
+      a === 1.0 ? INF : a === 0.0 ? 0 : Math.pow(Math.max(0, a - 0.5), 2)
   }
 
   // Temporary buffers (reused for both passes)
@@ -118,7 +120,7 @@ export function generateSdfFromAlpha(
     const innerSqrt = Math.sqrt(innerDist[i])
     const dist = outerSqrt - innerSqrt
     // Map distance to [0, 255]: cutoff maps to 128, +-radius maps to 0/255
-    sdf[i] = Math.round(255 - 255 * (dist / radius + cutoff) / (2 * cutoff))
+    sdf[i] = Math.round(255 - (255 * (dist / radius + cutoff)) / (2 * cutoff))
   }
 
   return sdf
@@ -178,25 +180,25 @@ export function sdfToImageData(
     const v = sdfData[i]
     const offset = i * 4
     if (channel === 'alpha') {
-      data[offset] = 255     // R = white
+      data[offset] = 255 // R = white
       data[offset + 1] = 255 // G = white
       data[offset + 2] = 255 // B = white
-      data[offset + 3] = v   // A = distance
+      data[offset + 3] = v // A = distance
     } else if (channel === 'alpha-inv') {
-      data[offset] = 0       // R = black
-      data[offset + 1] = 0   // G = black
-      data[offset + 2] = 0   // B = black
-      data[offset + 3] = v   // A = distance
+      data[offset] = 0 // R = black
+      data[offset + 1] = 0 // G = black
+      data[offset + 2] = 0 // B = black
+      data[offset + 3] = v // A = distance
     } else if (channel === 'rgb-inv') {
       const inv = 255 - v
-      data[offset] = inv     // R = inverted distance
+      data[offset] = inv // R = inverted distance
       data[offset + 1] = inv // G = inverted distance
       data[offset + 2] = inv // B = inverted distance
       data[offset + 3] = 255 // A = opaque
     } else {
-      data[offset] = v       // R = distance
-      data[offset + 1] = v   // G = distance
-      data[offset + 2] = v   // B = distance
+      data[offset] = v // R = distance
+      data[offset + 1] = v // G = distance
+      data[offset + 2] = v // B = distance
       data[offset + 3] = 255 // A = opaque
     }
   }

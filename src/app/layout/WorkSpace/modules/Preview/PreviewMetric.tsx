@@ -2,7 +2,6 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { FunctionComponent, useMemo } from 'react'
 import FormAdjustMetric from 'src/app/layout/common/FormAdjustMetric'
-import type { MetricData } from 'src/types/style'
 import {
   findImageGlyphIndex,
   setGlyphAdjustMetric,
@@ -10,6 +9,7 @@ import {
   useGlyphForLetter,
   useSelectLetter,
 } from 'src/store/legend'
+import type { MetricData } from 'src/types/style'
 
 const PreviewMetric: FunctionComponent = () => {
   const { selectLetter } = useSelectLetter()
@@ -31,7 +31,7 @@ const PreviewMetric: FunctionComponent = () => {
       setXOffset: createSetter('xOffset'),
       setYOffset: createSetter('yOffset'),
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally depend on letter/type only, not the full glyph object
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally depend on letter/type only, not the full glyph object
   }, [glyph?.letter, glyph?.type])
 
   if (!glyph || !setters) {

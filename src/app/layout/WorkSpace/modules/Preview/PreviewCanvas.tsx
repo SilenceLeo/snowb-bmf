@@ -428,10 +428,7 @@ const PreviewCanvas: FunctionComponent = () => {
               (baseLine - minBaseLine) * sizeRatio + index * lh,
             )
             ctx.beginPath()
-            ctx.moveTo(
-              -data.xOffset,
-              baseY + 0.5 - data.yOffset + drawYOffset,
-            )
+            ctx.moveTo(-data.xOffset, baseY + 0.5 - data.yOffset + drawYOffset)
             ctx.lineTo(data.width, baseY + 0.5 - data.yOffset + drawYOffset)
             if (baseLine === minBaseLine || baseLine === maxBaseLine) {
               ctx.strokeStyle = 'rgba(0,0,0,1)'
@@ -444,10 +441,7 @@ const PreviewCanvas: FunctionComponent = () => {
           },
         )
         ctx.beginPath()
-        ctx.moveTo(
-          -data.xOffset + 0.5,
-          index * lh - data.yOffset + drawYOffset,
-        )
+        ctx.moveTo(-data.xOffset + 0.5, index * lh - data.yOffset + drawYOffset)
         ctx.lineTo(
           -data.xOffset + 0.5,
           index * lh -
@@ -525,7 +519,7 @@ const PreviewCanvas: FunctionComponent = () => {
         }}
       >
         <Box
-          title="Toggle background"
+          title='Toggle background'
           sx={{
             width: 24,
             height: 24,
@@ -541,7 +535,7 @@ const PreviewCanvas: FunctionComponent = () => {
           }}
         />
         <Box
-          title="Toggle baselines"
+          title='Toggle baselines'
           sx={{
             width: 24,
             height: 24,

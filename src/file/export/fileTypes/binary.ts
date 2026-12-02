@@ -68,13 +68,11 @@ function encodePageFileNames(pages: BMFontPage[]): {
   maxLength: number
 } {
   const encoder = new TextEncoder()
-  const encodedNames = pages.map(
-    (page: BMFontPage) => encoder.encode(page.file || ''),
+  const encodedNames = pages.map((page: BMFontPage) =>
+    encoder.encode(page.file || ''),
   )
   const maxLength =
-    encodedNames.length > 0
-      ? Math.max(...encodedNames.map((b) => b.length))
-      : 0
+    encodedNames.length > 0 ? Math.max(...encodedNames.map((b) => b.length)) : 0
   return { encodedNames, maxLength }
 }
 
@@ -139,7 +137,7 @@ const getContent: FontToContent = (bmfont) => {
 
   // BMFont convention: negative fontSize indicates SDF/distance field font
   // (used by libGDX, Hiero, msdf-atlas-gen)
-  const fontSize = distanceField ? -(info.size || 16) : (info.size || 16)
+  const fontSize = distanceField ? -(info.size || 16) : info.size || 16
   writer.writeInt16(fontSize)
 
   // Build bit field (smooth, unicode, italic, bold, fixedHeight)
@@ -250,6 +248,11 @@ const getContent: FontToContent = (bmfont) => {
   return new Uint8Array(buffer)
 }
 
-const outputConfig: Output = { type, exts, getContent, supportsDistanceField: true }
+const outputConfig: Output = {
+  type,
+  exts,
+  getContent,
+  supportsDistanceField: true,
+}
 
 export default outputConfig

@@ -6,8 +6,13 @@ import IconButton from '@mui/material/IconButton'
 import Popover from '@mui/material/Popover'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
-import { type FunctionComponent, useCallback, useId, useMemo, useState } from 'react'
-
+import {
+  type FunctionComponent,
+  useCallback,
+  useId,
+  useMemo,
+  useState,
+} from 'react'
 import type { GradientPreset } from 'src/types/gradientPreset'
 import type { GradientColor } from 'src/types/style'
 
@@ -61,13 +66,10 @@ const GradientPresetPicker: FunctionComponent<GradientPresetPickerProps> = ({
   const [saveAnchor, setSaveAnchor] = useState<HTMLElement | null>(null)
   const [presetName, setPresetName] = useState('')
 
-  const handleSaveOpen = useCallback(
-    (e: React.MouseEvent<HTMLElement>) => {
-      setSaveAnchor(e.currentTarget)
-      setPresetName('')
-    },
-    [],
-  )
+  const handleSaveOpen = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    setSaveAnchor(e.currentTarget)
+    setPresetName('')
+  }, [])
 
   const handleSaveClose = useCallback(() => {
     setSaveAnchor(null)
