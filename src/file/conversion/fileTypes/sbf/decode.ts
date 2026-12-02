@@ -1,6 +1,13 @@
+import * as $protobuf from 'protobufjs/minimal'
+
 import { DecodeProjectFunction } from '../type'
 import { allProto, toOriginBuffer, updateOldProject } from './proto/index'
-import { getVersion, PREFIX_BYTE_LENGTH } from './utils'
+import { PREFIX_BYTE_LENGTH, getVersion } from './utils'
+
+// Decode int64 fields (project id) as plain numbers. protobufjs >= 7.6 bundles
+// long.js, which turns them into Long objects that IndexedDB rejects as keys.
+$protobuf.util.Long = undefined as unknown as typeof $protobuf.util.Long
+$protobuf.configure()
 
 const decode: DecodeProjectFunction = (buffer) => {
   if (!(buffer instanceof ArrayBuffer)) {
