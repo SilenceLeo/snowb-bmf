@@ -17,7 +17,7 @@
     "@fontsource/geist-sans": "^5.2.5",
     "@tailwindcss/vite": "^4.1.13",
     "astro": "^5.18.1",
-    "sharp": "^0.34.2",
+    "sharp": "^0.35.5",
     "starlight-theme-black": "^0.6.0",
     "tailwindcss": "^4.1.13"
   }
