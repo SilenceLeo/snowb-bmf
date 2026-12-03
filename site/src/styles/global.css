@@ -9,7 +9,115 @@
     padding-inline: 0.9375rem 1.25rem;
     backdrop-filter: blur(8px);
   }
-  .markdown-wrapper {
+  /* Keep splash page content above the hero background video */
+  html:not([data-has-sidebar]) .sl-markdown-content {
     position: relative;
+  }
+  /* Splash pages span the full width, as with starlight-theme-black 0.6 */
+  html:not([data-has-sidebar]) .sl-container {
+    max-width: none;
+  }
+  html:not([data-has-sidebar]) .main-pane {
+    padding-inline: 0;
+  }
+  /* Hero buttons keep the pill size they had before starlight-theme-black 0.7 */
+  .hero .sl-link-button {
+    height: auto;
+    padding-block: 0.9375rem;
+    font-size: 1rem;
+    line-height: 1.1875;
+    font-weight: 400;
+    gap: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 999rem;
+  }
+  .hero .sl-link-button.primary {
+    padding-inline: 1.25rem;
+  }
+  .hero .sl-link-button svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
+/* Section container from starlight-theme-black 0.6, which 0.7 no longer ships */
+@layer website {
+  .container-wrapper {
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+    border-color: color-mix(in oklab, var(--border) 30%, transparent);
+    border-right-style: solid;
+    border-left-style: solid;
+  }
+
+  @media (min-width: 1800px) {
+    .container-wrapper {
+      max-width: 1536px;
+      border-left-width: 1px;
+      border-right-width: 1px;
+    }
+  }
+
+  html[data-theme='dark'] .container-wrapper {
+    border-color: var(--border);
+  }
+
+  .container-section {
+    border-color: color-mix(in oklab, var(--border) 30%, transparent);
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+  }
+
+  html[data-theme='dark'] .container-section {
+    border-color: var(--border);
+  }
+
+  @media (min-width: 1536px) {
+    .container {
+      padding-left: 1rem;
+      padding-right: 1rem;
+      max-width: 1536px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .container {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+      max-width: 1280px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .container {
+      max-width: 1024px;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .container {
+      max-width: 768px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .container {
+      max-width: 640px;
+    }
+  }
+
+  .container {
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 1536px;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    width: 100%;
+  }
+
+  .container-padding {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
   }
 }

@@ -10,15 +10,15 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.6.0",
-    "@astrojs/starlight": "^0.35.3",
-    "@astrojs/starlight-tailwind": "^4.0.1",
+    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/starlight": "^0.43.2",
+    "@astrojs/starlight-tailwind": "^5.0.0",
     "@fontsource/geist-mono": "^5.2.7",
     "@fontsource/geist-sans": "^5.2.5",
-    "@tailwindcss/vite": "^4.1.13",
-    "astro": "^5.18.1",
-    "sharp": "^0.34.2",
-    "starlight-theme-black": "^0.6.0",
-    "tailwindcss": "^4.1.13"
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.14",
+    "sharp": "^0.35.6",
+    "starlight-theme-black": "^0.7.2",
+    "tailwindcss": "^4.3.5"
   }
 }

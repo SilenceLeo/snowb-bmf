@@ -8,6 +8,8 @@ import sitemap from '@astrojs/sitemap'
 // https://astro.build/config
 export default defineConfig({
   site: 'https://snowb.org',
+  // Starlight < 0.43 forced the `where` strategy; keep it so custom component styles keep their specificity
+  scopedStyleStrategy: 'where',
   vite: {
     resolve: {
       alias: {

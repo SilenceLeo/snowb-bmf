@@ -1,6 +1,7 @@
 import { docsLoader } from '@astrojs/starlight/loaders'
 import { docsSchema } from '@astrojs/starlight/schema'
-import { defineCollection, z } from 'astro:content'
+import { defineCollection } from 'astro:content'
+import { z } from 'astro/zod'
 import { ExtendDocsSchema } from 'starlight-theme-black/schema'
 
 export const collections = {
@@ -8,7 +9,7 @@ export const collections = {
     loader: docsLoader(),
     schema: docsSchema({
       extend: ExtendDocsSchema.extend({
-        schema: z.record(z.any()).optional(),
+        schema: z.record(z.string(), z.any()).optional(),
       }),
     }),
   }),
